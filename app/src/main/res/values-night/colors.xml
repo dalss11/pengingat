@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ik_accent">#4DCAC0</color>
+    <color name="ik_on_accent">#06211F</color>
+    <color name="ik_accent_soft">#143A3B</color>
+    <color name="ik_danger">#FF7B6C</color>
+    <color name="ik_danger_soft">#3B1E1A</color>
+    <color name="ik_muted">#8EA6AA</color>
+    <color name="ik_line">#29393D</color>
+    <color name="ik_widget_bg">#F2152124</color>
+    <color name="ik_widget_fg">#E5F0F0</color>
+    <color name="ik_widget_muted">#8EA6AA</color>
+</resources>
