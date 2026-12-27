@@ -62,6 +62,16 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <ImageView
+            android:id="@+id/duck_small"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="Bebek"
+            android:scaleType="fitCenter"
+            android:src="@drawable/duck_santai"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/add"
             android:layout_width="40dp"
@@ -76,26 +86,61 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:orientation="horizontal">
 
-        <ListView
-            android:id="@+id/list"
-            android:layout_width="match_parent"
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:divider="@null"
-            android:dividerHeight="0dp" />
+            android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/empty"
-            android:layout_width="match_parent"
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@null"
+                android:dividerHeight="0dp" />
+
+            <TextView
+                android:id="@+id/empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="Belum ada tugas. Ketuk + untuk menambah."
+                android:textColor="@color/ik_widget_muted"
+                android:textSize="13sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/duck_col"
+            android:layout_width="84dp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:padding="16dp"
-            android:text="Belum ada tugas. Ketuk + untuk menambah."
-            android:textColor="@color/ik_widget_muted"
-            android:textSize="13sp" />
-    </FrameLayout>
+            android:orientation="vertical"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/duck"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:contentDescription="Bebek"
+                android:scaleType="fitCenter"
+                android:src="@drawable/duck_santai" />
+
+            <TextView
+                android:id="@+id/duck_phrase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="4"
+                android:textColor="@color/ik_widget_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

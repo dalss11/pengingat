@@ -1,13 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ik_accent">#0A7A74</color>
+    <color name="ik_accent_a">#14B8A6</color>
+    <color name="ik_accent_b">#3B82F6</color>
     <color name="ik_on_accent">#FFFFFF</color>
-    <color name="ik_accent_soft">#D3EEEB</color>
-    <color name="ik_danger">#BF3326</color>
-    <color name="ik_danger_soft">#FBE3DF</color>
-    <color name="ik_muted">#52696D</color>
-    <color name="ik_line">#D3DFE0</color>
-    <color name="ik_widget_bg">#F7FFFFFF</color>
-    <color name="ik_widget_fg">#13262A</color>
-    <color name="ik_widget_muted">#52696D</color>
+    <color name="ik_accent_soft">#3314B8A6</color>
+    <color name="ik_danger">#C03A28</color>
+    <color name="ik_danger_soft">#33FF6B5B</color>
+    <color name="ik_text">#10262B</color>
+    <color name="ik_muted">#4A6468</color>
+    <color name="ik_line">#33406A6E</color>
+    <color name="ik_bg_a">#A8E8DC</color>
+    <color name="ik_bg_b">#B4CBF7</color>
+    <color name="ik_bg_c">#DDBFF2</color>
+    <color name="ik_blob1">#80FFFFFF</color>
+    <color name="ik_blob2">#66FFB3D1</color>
+    <color name="ik_glass">#A6FFFFFF</color>
+    <color name="ik_glass_hi">#80FFFFFF</color>
+    <color name="ik_glass_stroke">#CCFFFFFF</color>
+    <color name="ik_glass_input">#73FFFFFF</color>
+    <color name="ik_amber">#4DFFC857</color>
+    <color name="ik_widget_a">#EBFFFFFF</color>
+    <color name="ik_widget_b">#D1DDF3EE</color>
+    <color name="ik_widget_fg">#10262B</color>
+    <color name="ik_widget_muted">#4A6468</color>
 </resources>

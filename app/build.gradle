@@ -10,8 +10,20 @@ android {
         applicationId 'com.ingatkerja.app'
         minSdk 29
         targetSdk 34
-        versionCode 1
+        // Naik otomatis setiap kali GitHub membangun ulang.
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName '1.0'
+    }
+
+    // Kunci tetap di repo, supaya setiap versi baru bisa dipasang
+    // di atas versi lama tanpa menghapus data.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {

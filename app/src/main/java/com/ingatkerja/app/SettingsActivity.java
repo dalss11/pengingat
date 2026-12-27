@@ -17,7 +17,9 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.CompoundButton;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,6 +33,7 @@ public class SettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setTitle("Pengaturan");
+        Ui.screen(this);
         int pad = Ui.dp(this, 20);
         ScrollView sv = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
@@ -38,9 +41,33 @@ public class SettingsActivity extends Activity {
         root.setPadding(pad, pad / 2, pad, pad * 2);
         sv.addView(root);
 
+        LinearLayout card;
+        /* bebek */
+        card = Ui.section(this, root, "Bebek");
+        Switch duckSw = new Switch(this);
+        duckSw.setText("Tampilkan bebek");
+        duckSw.setChecked(Store.duckOn(this));
+        duckSw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                Store.setDuckOn(SettingsActivity.this, on);
+                WidgetProvider.refreshAll(SettingsActivity.this);
+            }
+        });
+        card.addView(duckSw);
+        Switch phraseSw = new Switch(this);
+        phraseSw.setText("Tampilkan kalimat bebek");
+        phraseSw.setChecked(Store.phraseOn(this));
+        phraseSw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean on) {
+                Store.setPhraseOn(SettingsActivity.this, on);
+                WidgetProvider.refreshAll(SettingsActivity.this);
+            }
+        });
+        card.addView(phraseSw);
+
         /* jam ringkasan */
-        root.addView(Ui.heading(this, "Jam ringkasan"));
-        root.addView(Ui.body(this, "Ringkasan pagi memberi tahu jumlah tugas hari ini. Cek malam mengingatkan yang belum selesai."));
+        card = Ui.section(this, root, "Jam ringkasan");
+        card.addView(Ui.body(this, "Ringkasan pagi memberi tahu jumlah tugas hari ini. Cek malam mengingatkan yang belum selesai."));
         LinearLayout times = Ui.row(this);
         morningBtn = Ui.button(this, "");
         eveningBtn = Ui.button(this, "");
@@ -52,12 +79,12 @@ public class SettingsActivity extends Activity {
         });
         times.addView(morningBtn, Ui.weight(1));
         times.addView(eveningBtn, Ui.weight(1));
-        root.addView(times);
+        card.addView(times);
         refreshTimes();
 
         /* uji notifikasi */
-        root.addView(Ui.heading(this, "Coba notifikasi"));
-        root.addView(Ui.body(this, "Tekan untuk memastikan notifikasi dan nada kerasnya berfungsi di HP-mu."));
+        card = Ui.section(this, root, "Coba notifikasi");
+        card.addView(Ui.body(this, "Tekan untuk memastikan notifikasi dan nada kerasnya berfungsi di HP-mu."));
         LinearLayout tests = Ui.row(this);
         Button t1 = Ui.button(this, "Coba biasa");
         Button t2 = Ui.button(this, "Coba keras");
@@ -69,11 +96,11 @@ public class SettingsActivity extends Activity {
         });
         tests.addView(t1, Ui.weight(1));
         tests.addView(t2, Ui.weight(1));
-        root.addView(tests);
+        card.addView(tests);
 
         /* panduan */
-        root.addView(Ui.heading(this, "Agar pengingat tidak telat"));
-        root.addView(Ui.body(this,
+        card = Ui.section(this, root, "Agar pengingat tidak telat");
+        card.addView(Ui.body(this,
                 "HP Infinix suka menghentikan aplikasi di latar belakang untuk menghemat baterai. "
                         + "Lakukan langkah berikut sekali saja:\n\n"
                         + "1. Izinkan notifikasi.\n"
@@ -83,14 +110,14 @@ public class SettingsActivity extends Activity {
                         + "biasanya ada di aplikasi Phone Master atau di Pengaturan, bagian Baterai.\n"
                         + "5. Buka daftar aplikasi terbaru, tekan lama kartu Ingat Kerja, lalu pilih Kunci.\n\n"
                         + "Setelah itu tekan \"Coba keras\" di atas dan pastikan nadanya berbunyi."));
-        root.addView(guideButton("Pengaturan notifikasi", new View.OnClickListener() {
+        card.addView(guideButton("Pengaturan notifikasi", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
                 i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
                 launch(i);
             }
         }));
-        root.addView(guideButton("Izin alarm tepat waktu", new View.OnClickListener() {
+        card.addView(guideButton("Izin alarm tepat waktu", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Build.VERSION.SDK_INT >= 31) {
                     launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
@@ -99,21 +126,21 @@ public class SettingsActivity extends Activity {
                 }
             }
         }));
-        root.addView(guideButton("Pengaturan baterai", new View.OnClickListener() {
+        card.addView(guideButton("Pengaturan baterai", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Store.dismissBatteryBanner(SettingsActivity.this);
                 launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             }
         }));
-        root.addView(guideButton("Info aplikasi", new View.OnClickListener() {
+        card.addView(guideButton("Info aplikasi", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             }
         }));
 
         /* cadangan */
-        root.addView(Ui.heading(this, "Cadangan"));
-        root.addView(Ui.body(this, "Salin teks cadangan dan simpan di catatan atau chat sendiri. Dipakai kalau ganti HP atau memasang ulang."));
+        card = Ui.section(this, root, "Cadangan");
+        card.addView(Ui.body(this, "Salin teks cadangan dan simpan di catatan atau chat sendiri. Dipakai kalau ganti HP atau memasang ulang."));
         LinearLayout backup = Ui.row(this);
         Button copy = Ui.button(this, "Salin cadangan");
         Button restore = Ui.button(this, "Pulihkan");
@@ -125,7 +152,7 @@ public class SettingsActivity extends Activity {
         });
         backup.addView(copy, Ui.weight(1));
         backup.addView(restore, Ui.weight(1));
-        root.addView(backup);
+        card.addView(backup);
 
         setContentView(sv);
     }

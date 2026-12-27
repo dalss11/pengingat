@@ -11,6 +11,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import java.util.List;
 
 /** Widget layar utama: daftar semua tugas, bisa diubah ukurannya. */
@@ -59,6 +62,9 @@ public class WidgetProvider extends AppWidgetProvider {
             rv.setViewVisibility(R.id.chip_late, View.GONE);
         }
 
+        Duck.State duck = Duck.pick(tasks, System.currentTimeMillis());
+        applyDuck(c, widgetId, rv, duck.pose, duck.phrase);
+
         Intent svc = new Intent(c, WidgetService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
         svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
@@ -81,5 +87,89 @@ public class WidgetProvider extends AppWidgetProvider {
         rv.setOnClickPendingIntent(R.id.title_w, PendingIntent.getActivity(c, 102, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return rv;
+    }
+
+    /* ---------- bebek ---------- */
+    static int duckRes(String pose) {
+        switch (pose) {
+            case Duck.SENANG: return R.drawable.duck_senang;
+            case Duck.CEMAS: return R.drawable.duck_cemas;
+            case Duck.NGANTUK: return R.drawable.duck_ngantuk;
+            case Duck.KEREN: return R.drawable.duck_keren;
+            case Duck.PAGI: return R.drawable.duck_pagi;
+            case Duck.KAGET: return R.drawable.duck_kaget;
+            case Duck.PAHLAWAN: return R.drawable.duck_pahlawan;
+            case Duck.DAFTAR: return R.drawable.duck_daftar;
+            case Duck.NGINTIP: return R.drawable.duck_ngintip;
+            case Duck.PESTA: return R.drawable.duck_pesta;
+            case Duck.MAKAN: return R.drawable.duck_makan;
+            case Duck.PULANG: return R.drawable.duck_pulang;
+            case Duck.LIBUR: return R.drawable.duck_libur;
+            case Duck.JAM: return R.drawable.duck_jam;
+            case Duck.MIKIR: return R.drawable.duck_mikir;
+            case Duck.FLAP1: return R.drawable.duck_flap1;
+            case Duck.FLAP2: return R.drawable.duck_flap2;
+            default: return R.drawable.duck_santai;
+        }
+    }
+
+    /** Lebar widget dalam dp (ukuran saat ini, dari peluncur layar). */
+    private static int widthDp(Context c, int widgetId) {
+        Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId);
+        int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        return w <= 0 ? 250 : w;
+    }
+
+    /** Mengatur bebek sesuai lebar widget: besar + kalimat, besar saja, atau kecil di header. */
+    static void applyDuck(Context c, int widgetId, RemoteViews rv, String pose, String phrase) {
+        boolean duckOn = Store.duckOn(c), phraseOn = Store.phraseOn(c);
+        int w = widthDp(c, widgetId);
+        boolean wide = w >= 160;
+        boolean roomy = w >= 200;
+        boolean col = wide && (duckOn || phraseOn);
+        rv.setViewVisibility(R.id.duck_col, col ? View.VISIBLE : View.GONE);
+        rv.setViewVisibility(R.id.duck, (col && duckOn) ? View.VISIBLE : View.GONE);
+        rv.setViewVisibility(R.id.duck_phrase, (col && phraseOn && roomy) ? View.VISIBLE : View.GONE);
+        rv.setViewVisibility(R.id.duck_small, (!wide && duckOn) ? View.VISIBLE : View.GONE);
+        rv.setImageViewResource(R.id.duck, duckRes(pose));
+        rv.setImageViewResource(R.id.duck_small, duckRes(pose));
+        rv.setTextViewText(R.id.duck_phrase, phrase);
+    }
+
+    /** Ganti hanya gambar dan kalimat bebek (ringan, daftar tidak ikut digambar ulang). */
+    static void setDuckFrame(Context c, String pose, String phrase) {
+        Context app = c.getApplicationContext();
+        AppWidgetManager manager = AppWidgetManager.getInstance(app);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(app, WidgetProvider.class));
+        if (ids == null) return;
+        for (int id : ids) {
+            RemoteViews rv = new RemoteViews(app.getPackageName(), R.layout.widget_main);
+            applyDuck(app, id, rv, pose, phrase);
+            manager.partiallyUpdateAppWidget(id, rv);
+        }
+    }
+
+    /**
+     * Tepuk sayap sebentar (sekitar 2 detik) setelah tugas dicentang, lalu kembali ke
+     * pose sesuai keadaan. Hanya beberapa kali ganti gambar, jadi hemat baterai.
+     */
+    public static void flap(final Context c) {
+        final Context app = c.getApplicationContext();
+        if (!Store.duckOn(app)) return;
+        final Handler h = new Handler(Looper.getMainLooper());
+        final int frames = 6;
+        for (int i = 0; i < frames; i++) {
+            final int n = i;
+            h.postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { setDuckFrame(app, Duck.flapFrame(n), Duck.FLAP_PHRASE); } catch (RuntimeException ignored) { }
+                }
+            }, 150L + n * 350L);
+        }
+        h.postDelayed(new Runnable() {
+            @Override public void run() {
+                try { refreshAll(app); } catch (RuntimeException ignored) { }
+            }
+        }, 150L + frames * 350L + 200L);
     }
 }

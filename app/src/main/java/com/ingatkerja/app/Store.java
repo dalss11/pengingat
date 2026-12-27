@@ -15,6 +15,7 @@ public final class Store {
     private static final String PREF = "ingatkerja";
     private static final String K_TASKS = "tasks", K_CORRUPT = "tasks_corrupt";
     private static final String K_MORNING = "morning", K_EVENING = "evening", K_LAST = "last_processed";
+    private static final String K_DUCK = "duck_on", K_PHRASE = "duck_phrase_on";
     private static final String K_BATT_DISMISSED = "battery_banner_dismissed";
 
     private Store() {}
@@ -54,6 +55,10 @@ public final class Store {
     public static void setEvening(Context c, String v) {
         if (Logic.validHHMM(v)) sp(c).edit().putString(K_EVENING, v).commit();
     }
+    public static boolean duckOn(Context c) { return sp(c).getBoolean(K_DUCK, true); }
+    public static boolean phraseOn(Context c) { return sp(c).getBoolean(K_PHRASE, true); }
+    public static void setDuckOn(Context c, boolean v) { sp(c).edit().putBoolean(K_DUCK, v).commit(); }
+    public static void setPhraseOn(Context c, boolean v) { sp(c).edit().putBoolean(K_PHRASE, v).commit(); }
     public static long getLast(Context c) { return sp(c).getLong(K_LAST, 0L); }
     public static void setLast(Context c, long v) { sp(c).edit().putLong(K_LAST, v).commit(); }
     public static boolean batteryBannerDismissed(Context c) { return sp(c).getBoolean(K_BATT_DISMISSED, false); }

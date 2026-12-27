@@ -15,6 +15,7 @@ public class ActionActivity extends Activity {
         String kind = in.getStringExtra(WidgetProvider.EXTRA_KIND);
         if (id != null && "check".equals(kind)) {
             Repo.complete(this, id);
+            WidgetProvider.flap(this);
             Toast.makeText(getApplicationContext(), "Selesai", Toast.LENGTH_SHORT).show();
         } else if (id != null && "edit".equals(kind)) {
             Intent edit = new Intent(this, EditActivity.class);

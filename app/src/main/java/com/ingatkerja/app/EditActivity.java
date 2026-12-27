@@ -48,13 +48,23 @@ public class EditActivity extends Activity {
         long now = System.currentTimeMillis();
         due = original != null ? original.due : Logic.defaultFormDue(now);
 
-        int pad = Ui.dp(this, 20);
+        Ui.screen(this);
+        int pad = Ui.dp(this, 16);
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad / 2, pad, pad);
-        sv.addView(root);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(pad, pad, pad, pad);
+        sv.addView(page);
+        TextView head = new TextView(this);
+        head.setText(original == null ? "Tugas baru" : "Ubah tugas");
+        head.setTextSize(28);
+        head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        head.setTextColor(getColor(R.color.ik_text));
+        head.setPadding(Ui.dp(this, 4), 0, 0, Ui.dp(this, 10));
+        page.addView(head);
+        LinearLayout root = Ui.card(this);
+        page.addView(root);
 
         root.addView(Ui.label(this, "Judul"));
         title = new EditText(this);
@@ -63,6 +73,7 @@ public class EditActivity extends Activity {
         title.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(200)});
         if (original != null) title.setText(original.title);
+        Ui.input(this, title);
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         root.addView(Ui.label(this, "Tenggat"));
@@ -117,6 +128,7 @@ public class EditActivity extends Activity {
         notes.setGravity(android.view.Gravity.TOP);
         notes.setFilters(new InputFilter[]{new InputFilter.LengthFilter(1000)});
         if (original != null) notes.setText(original.notes);
+        Ui.input(this, notes);
         root.addView(notes, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout actions = Ui.row(this);
@@ -132,7 +144,7 @@ public class EditActivity extends Activity {
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
-        Button save = Ui.button(this, "Simpan");
+        Button save = Ui.primary(this, "Simpan");
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { save(); }
         });
