@@ -2,6 +2,7 @@ package com.ingatkerja.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
@@ -69,7 +70,9 @@ public class WidgetService extends RemoteViewsService {
             if (r.header) {
                 RemoteViews h = new RemoteViews(ctx.getPackageName(), R.layout.widget_header);
                 h.setTextViewText(R.id.h_label, r.label.toUpperCase() + "  " + r.count);
-                h.setTextColor(R.id.h_label, ctx.getColor("terlambat".equals(r.key) ? R.color.ik_danger : R.color.ik_widget_muted));
+                WidgetStyle hs = WidgetStyle.of(ctx);
+                h.setTextColor(R.id.h_label, "terlambat".equals(r.key) ? hs.danger : hs.muted);
+                h.setTextViewTextSize(R.id.h_label, TypedValue.COMPLEX_UNIT_SP, 11f * hs.scale);
                 return h;
             }
             RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_item);
@@ -78,7 +81,11 @@ public class WidgetService extends RemoteViewsService {
             if (Logic.REMIND_LOUD.equals(r.task.remind)) title = title + "  \uD83D\uDD14";
             v.setTextViewText(R.id.item_title, title);
             v.setTextViewText(R.id.item_when, r.when);
-            v.setTextColor(R.id.item_when, ctx.getColor(r.overdue ? R.color.ik_danger : R.color.ik_widget_muted));
+            WidgetStyle ws = WidgetStyle.of(ctx);
+            v.setTextColor(R.id.item_title, ws.fg);
+            v.setTextViewTextSize(R.id.item_title, TypedValue.COMPLEX_UNIT_SP, 14f * ws.scale);
+            v.setTextColor(R.id.item_when, r.overdue ? ws.danger : ws.muted);
+            v.setTextViewTextSize(R.id.item_when, TypedValue.COMPLEX_UNIT_SP, 12f * ws.scale);
             v.setImageViewResource(R.id.check, r.overdue ? R.drawable.box_overdue : R.drawable.box_empty);
 
             Intent checkFill = new Intent();

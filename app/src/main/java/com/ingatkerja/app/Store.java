@@ -21,7 +21,8 @@ public final class Store {
     private Store() {}
 
     private static SharedPreferences sp(Context c) {
-        return c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        Context a = c.getApplicationContext();
+        return (a != null ? a : c).getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
     /* ---------- tugas ---------- */
@@ -59,6 +60,28 @@ public final class Store {
     public static boolean phraseOn(Context c) { return sp(c).getBoolean(K_PHRASE, true); }
     public static void setDuckOn(Context c, boolean v) { sp(c).edit().putBoolean(K_DUCK, v).commit(); }
     public static void setPhraseOn(Context c, boolean v) { sp(c).edit().putBoolean(K_PHRASE, v).commit(); }
+    /* tampilan dan bebek lanjutan */
+    private static int intPref(Context c, String k, int def, int max) {
+        int v = sp(c).getInt(k, def);
+        return (v < 0 || v > max) ? def : v;
+    }
+    /** 0 bening, 1 sedang, 2 pekat */
+    public static int glassLevel(Context c) { return intPref(c, "glass", 1, 2); }
+    public static void setGlassLevel(Context c, int v) { sp(c).edit().putInt("glass", v).commit(); }
+    /** 0 kecil, 1 normal, 2 besar, 3 sangat besar */
+    public static int textLevel(Context c) { return intPref(c, "text_size", 1, 3); }
+    public static void setTextLevel(Context c, int v) { sp(c).edit().putInt("text_size", v).commit(); }
+    public static float textScale(Context c) { return new float[]{0.9f, 1.0f, 1.15f, 1.3f}[textLevel(c)]; }
+    /** 0 ikut sistem, 1 terang, 2 gelap */
+    public static int theme(Context c) { return intPref(c, "theme", 0, 2); }
+    public static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).commit(); }
+    public static boolean motionOn(Context c) { return sp(c).getBoolean("duck_motion", true); }
+    public static void setMotionOn(Context c, boolean v) { sp(c).edit().putBoolean("duck_motion", v).commit(); }
+    public static Duck.Times duckTimes(Context c) { return Duck.Times.parse(sp(c).getString("duck_times", null)); }
+    public static void setDuckTimes(Context c, Duck.Times t) { sp(c).edit().putString("duck_times", t.encode()).commit(); }
+    public static int tapCount(Context c) { return sp(c).getInt("tap_count", 0); }
+    public static long tapLast(Context c) { return sp(c).getLong("tap_last", 0L); }
+    public static void setTap(Context c, int n, long at) { sp(c).edit().putInt("tap_count", n).putLong("tap_last", at).commit(); }
     public static long getLast(Context c) { return sp(c).getLong(K_LAST, 0L); }
     public static void setLast(Context c, long v) { sp(c).edit().putLong(K_LAST, v).commit(); }
     public static boolean batteryBannerDismissed(Context c) { return sp(c).getBoolean(K_BATT_DISMISSED, false); }

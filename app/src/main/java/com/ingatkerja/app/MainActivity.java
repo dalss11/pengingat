@@ -27,7 +27,7 @@ import android.widget.Toast;
 import java.util.List;
 
 /** Layar utama: daftar semua tugas, sama seperti widget tetapi lebih lengkap. */
-public class MainActivity extends Activity {
+public class MainActivity extends BaseActivity {
     private LinearLayout banners, content, duckRow;
     private ImageView duckView;
     private TextView duckText, dateText;
@@ -102,6 +102,13 @@ public class MainActivity extends Activity {
         sv.addView(content);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        Button copyAll = Ui.button(this, "Salin semua tugas");
+        copyAll.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Ui.copy(MainActivity.this, "Daftar tugas", Export.list(Store.load(MainActivity.this), System.currentTimeMillis()));
+            }
+        });
+        root.addView(copyAll, new LinearLayout.LayoutParams(-1, -2));
         Button add = Ui.primary(this, "+  Tambah tugas");
         add.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startActivity(new Intent(MainActivity.this, EditActivity.class)); }
@@ -148,7 +155,7 @@ public class MainActivity extends Activity {
     private void renderDuck() {
         long now = System.currentTimeMillis();
         List<Logic.Task> tasks = Store.load(this);
-        Duck.State st = Duck.pick(tasks, now);
+        Duck.State st = Duck.pick(tasks, now, Store.duckTimes(this));
         Logic.Summary sum = Logic.summary(tasks, now);
         duckView.setVisibility(Store.duckOn(this) ? View.VISIBLE : View.GONE);
         duckView.setImageResource(WidgetProvider.duckRes(st.pose));
@@ -315,6 +322,25 @@ public class MainActivity extends Activity {
         content.addView(space, new LinearLayout.LayoutParams(-1, Ui.dp(this, 12)));
     }
 
+    private void copyMenu(final Logic.Task t) {
+        final long now = System.currentTimeMillis();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(t.title)
+                .setItems(new String[]{"Salin judul", "Salin lengkap (tenggat, catatan)", "Ubah tugas"},
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int which) {
+                                if (which == 0) Ui.copy(MainActivity.this, "Tugas", Export.titleOnly(t));
+                                else if (which == 1) Ui.copy(MainActivity.this, "Tugas", Export.full(t, now));
+                                else {
+                                    Intent i = new Intent(MainActivity.this, EditActivity.class);
+                                    i.putExtra(WidgetProvider.EXTRA_ID, t.id);
+                                    startActivity(i);
+                                }
+                            }
+                        })
+                .show();
+    }
+
     private View taskRow(final Logic.Task t, long now) {
         boolean overdue = t.due < now;
         LinearLayout row = Ui.row(this);
@@ -350,6 +376,9 @@ public class MainActivity extends Activity {
         text.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(text, Ui.weight(1));
 
+        row.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) { copyMenu(t); return true; }
+        });
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent i = new Intent(MainActivity.this, EditActivity.class);

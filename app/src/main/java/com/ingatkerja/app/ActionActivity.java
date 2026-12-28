@@ -19,6 +19,7 @@ public class ActionActivity extends Activity {
             Toast.makeText(getApplicationContext(), "Selesai", Toast.LENGTH_SHORT).show();
         } else if (id != null && "edit".equals(kind)) {
             Intent edit = new Intent(this, EditActivity.class);
+            edit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             edit.putExtra(WidgetProvider.EXTRA_ID, id);
             startActivity(edit);
         }

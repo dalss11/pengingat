@@ -23,10 +23,13 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+
 import java.util.List;
 
 /** Pengaturan, cadangan, uji notifikasi, dan panduan agar pengingat tepat waktu. */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends BaseActivity {
     private Button morningBtn, eveningBtn;
 
     @Override
@@ -42,6 +45,21 @@ public class SettingsActivity extends Activity {
         sv.addView(root);
 
         LinearLayout card;
+        /* tampilan */
+        card = Ui.section(this, root, "Tampilan");
+        card.addView(Ui.label(this, "Tema"));
+        card.addView(choice(new String[]{"Ikut sistem", "Terang", "Gelap"}, Store.theme(this), new Choice() {
+            @Override public void on(int i) { Store.setTheme(SettingsActivity.this, i); WidgetProvider.refreshAll(SettingsActivity.this); recreate(); }
+        }));
+        card.addView(Ui.label(this, "Ukuran teks (aplikasi dan widget)"));
+        card.addView(choice(new String[]{"Kecil", "Normal", "Besar", "Sangat besar"}, Store.textLevel(this), new Choice() {
+            @Override public void on(int i) { Store.setTextLevel(SettingsActivity.this, i); WidgetProvider.refreshAll(SettingsActivity.this); recreate(); }
+        }));
+        card.addView(Ui.label(this, "Kaca widget"));
+        card.addView(choice(new String[]{"Bening", "Sedang", "Pekat"}, Store.glassLevel(this), new Choice() {
+            @Override public void on(int i) { Store.setGlassLevel(SettingsActivity.this, i); WidgetProvider.refreshAll(SettingsActivity.this); }
+        }));
+
         /* bebek */
         card = Ui.section(this, root, "Bebek");
         Switch duckSw = new Switch(this);
@@ -64,6 +82,28 @@ public class SettingsActivity extends Activity {
             }
         });
         card.addView(phraseSw);
+        Switch motionSw = new Switch(this);
+        motionSw.setText("Bebek bergerak saat widget ditekan");
+        motionSw.setChecked(Store.motionOn(this));
+        motionSw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean on) { Store.setMotionOn(SettingsActivity.this, on); }
+        });
+        card.addView(motionSw);
+        card.addView(Ui.body(this, "Tekan bebek di widget untuk menyapanya. Kalau ditekan berkali-kali dia akan kesal. Gerakannya hanya beberapa detik, jadi tidak boros baterai."));
+        card.addView(Ui.label(this, "Jam bebek (mulai dan selesai)"));
+        addTimeRow(card, "Tidur", 0);
+        addTimeRow(card, "Pagi semangat", 2);
+        addTimeRow(card, "Makan siang", 4);
+        addTimeRow(card, "Pulang (hari kerja)", 6);
+        Button resetTimes = Ui.button(this, "Kembalikan jam bawaan");
+        resetTimes.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Store.setDuckTimes(SettingsActivity.this, new Duck.Times());
+                WidgetProvider.refreshAll(SettingsActivity.this);
+                recreate();
+            }
+        });
+        card.addView(resetTimes);
 
         /* jam ringkasan */
         card = Ui.section(this, root, "Jam ringkasan");
@@ -150,11 +190,92 @@ public class SettingsActivity extends Activity {
         restore.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { restoreDialog(); }
         });
+        Button copyList = Ui.button(this, "Salin daftar tugas");
+        copyList.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Ui.copy(SettingsActivity.this, "Daftar tugas", Export.list(Store.load(SettingsActivity.this), System.currentTimeMillis()));
+            }
+        });
+        card.addView(copyList);
         backup.addView(copy, Ui.weight(1));
         backup.addView(restore, Ui.weight(1));
         card.addView(backup);
 
         setContentView(sv);
+    }
+
+    private interface Choice { void on(int index); }
+
+    private RadioGroup choice(String[] labels, int current, final Choice cb) {
+        RadioGroup g = new RadioGroup(this);
+        g.setOrientation(RadioGroup.VERTICAL);
+        final int[] ids = new int[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setText(labels[i]);
+            rb.setTextColor(getColor(R.color.ik_text));
+            rb.setId(View.generateViewId());
+            ids[i] = rb.getId();
+            g.addView(rb);
+        }
+        g.check(ids[Math.max(0, Math.min(current, ids.length - 1))]);
+        g.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int checkedId) {
+                for (int i = 0; i < ids.length; i++) if (ids[i] == checkedId) { cb.on(i); return; }
+            }
+        });
+        return g;
+    }
+
+    private static String hhmm(int minutes) {
+        return (minutes / 60 < 10 ? "0" : "") + (minutes / 60) + ":" + (minutes % 60 < 10 ? "0" : "") + (minutes % 60);
+    }
+
+    private static int getTime(Duck.Times t, int slot) {
+        switch (slot) {
+            case 0: return t.sleepStart; case 1: return t.sleepEnd;
+            case 2: return t.morningStart; case 3: return t.morningEnd;
+            case 4: return t.lunchStart; case 5: return t.lunchEnd;
+            case 6: return t.homeStart; default: return t.homeEnd;
+        }
+    }
+
+    private static void setTime(Duck.Times t, int slot, int v) {
+        switch (slot) {
+            case 0: t.sleepStart = v; break; case 1: t.sleepEnd = v; break;
+            case 2: t.morningStart = v; break; case 3: t.morningEnd = v; break;
+            case 4: t.lunchStart = v; break; case 5: t.lunchEnd = v; break;
+            case 6: t.homeStart = v; break; default: t.homeEnd = v; break;
+        }
+    }
+
+    /** Satu baris: nama kegiatan, tombol jam mulai, tombol jam selesai. */
+    private void addTimeRow(LinearLayout card, String name, final int firstSlot) {
+        LinearLayout row = Ui.row(this);
+        TextView n = new TextView(this);
+        n.setText(name);
+        n.setTextColor(getColor(R.color.ik_text));
+        row.addView(n, Ui.weight(1.3f));
+        for (int k = 0; k < 2; k++) {
+            final int slot = firstSlot + k;
+            final Button b = Ui.button(this, hhmm(getTime(Store.duckTimes(this), slot)));
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    final Duck.Times cur = Store.duckTimes(SettingsActivity.this);
+                    int m = getTime(cur, slot);
+                    new TimePickerDialog(SettingsActivity.this, new TimePickerDialog.OnTimeSetListener() {
+                        @Override public void onTimeSet(android.widget.TimePicker p, int h, int min) {
+                            setTime(cur, slot, h * 60 + min);
+                            Store.setDuckTimes(SettingsActivity.this, cur);
+                            b.setText(hhmm(h * 60 + min));
+                            WidgetProvider.refreshAll(SettingsActivity.this);
+                        }
+                    }, m / 60, m % 60, true).show();
+                }
+            });
+            row.addView(b, Ui.weight(1));
+        }
+        card.addView(row);
     }
 
     private Button guideButton(String text, View.OnClickListener l) {

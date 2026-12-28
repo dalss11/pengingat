@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 
 import android.os.Handler;
+import android.util.TypedValue;
 import android.os.Looper;
 
 import java.util.List;
@@ -20,11 +21,22 @@ import java.util.List;
 public class WidgetProvider extends AppWidgetProvider {
     public static final String EXTRA_ID = "task_id";
     public static final String EXTRA_KIND = "kind";
+    public static final String ACTION_DUCK = "com.ingatkerja.app.DUCK_TAP";
+    private static final java.util.concurrent.atomic.AtomicInteger SEQ = new java.util.concurrent.atomic.AtomicInteger();
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) manager.updateAppWidget(id, build(context, id));
         manager.notifyAppWidgetViewDataChanged(ids, R.id.list);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent != null && ACTION_DUCK.equals(intent.getAction())) {
+            onDuckTap(context, goAsync());
+            return;
+        }
+        super.onReceive(context, intent);
     }
 
     @Override
@@ -51,6 +63,18 @@ public class WidgetProvider extends AppWidgetProvider {
 
     static RemoteViews build(Context c, int widgetId) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_main);
+        WidgetStyle st = WidgetStyle.of(c);
+        rv.setImageViewResource(R.id.wbg, st.bgRes);
+        rv.setTextColor(R.id.title_w, st.fg);
+        rv.setTextViewTextSize(R.id.title_w, TypedValue.COMPLEX_UNIT_SP, 15f * st.scale);
+        rv.setTextColor(R.id.chip_count, st.accent);
+        rv.setTextViewTextSize(R.id.chip_count, TypedValue.COMPLEX_UNIT_SP, 11f * st.scale);
+        rv.setTextColor(R.id.chip_late, st.danger);
+        rv.setTextViewTextSize(R.id.chip_late, TypedValue.COMPLEX_UNIT_SP, 11f * st.scale);
+        rv.setTextColor(R.id.empty, st.muted);
+        rv.setTextViewTextSize(R.id.empty, TypedValue.COMPLEX_UNIT_SP, 13f * st.scale);
+        rv.setTextColor(R.id.duck_phrase, st.muted);
+        rv.setTextViewTextSize(R.id.duck_phrase, TypedValue.COMPLEX_UNIT_SP, 11f * st.scale);
 
         List<Logic.Task> tasks = Store.load(c);
         Logic.Summary s = Logic.summary(tasks, System.currentTimeMillis());
@@ -62,7 +86,7 @@ public class WidgetProvider extends AppWidgetProvider {
             rv.setViewVisibility(R.id.chip_late, View.GONE);
         }
 
-        Duck.State duck = Duck.pick(tasks, System.currentTimeMillis());
+        Duck.State duck = Duck.pick(tasks, System.currentTimeMillis(), Store.duckTimes(c));
         applyDuck(c, widgetId, rv, duck.pose, duck.phrase);
 
         Intent svc = new Intent(c, WidgetService.class);
@@ -81,6 +105,14 @@ public class WidgetProvider extends AppWidgetProvider {
         add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         rv.setOnClickPendingIntent(R.id.add, PendingIntent.getActivity(c, 101, add,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
+        Intent tap = new Intent(c, WidgetProvider.class);
+        tap.setAction(ACTION_DUCK);
+        PendingIntent duckPi = PendingIntent.getBroadcast(c, 103, tap,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        rv.setOnClickPendingIntent(R.id.duck, duckPi);
+        rv.setOnClickPendingIntent(R.id.duck_small, duckPi);
+        rv.setOnClickPendingIntent(R.id.duck_phrase, duckPi);
 
         Intent open = new Intent(c, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -107,6 +139,10 @@ public class WidgetProvider extends AppWidgetProvider {
             case Duck.LIBUR: return R.drawable.duck_libur;
             case Duck.JAM: return R.drawable.duck_jam;
             case Duck.MIKIR: return R.drawable.duck_mikir;
+            case Duck.MARAH: return R.drawable.duck_marah;
+            case Duck.GELI: return R.drawable.duck_geli;
+            case Duck.PUSING: return R.drawable.duck_pusing;
+            case Duck.NGAMBEK: return R.drawable.duck_ngambek;
             case Duck.FLAP1: return R.drawable.duck_flap1;
             case Duck.FLAP2: return R.drawable.duck_flap2;
             default: return R.drawable.duck_santai;
@@ -136,6 +172,12 @@ public class WidgetProvider extends AppWidgetProvider {
         rv.setTextViewText(R.id.duck_phrase, phrase);
     }
 
+    /** Kembalikan bebek ke pose sesuai keadaan tugas (tanpa menggambar ulang daftar). */
+    static void restoreDuck(Context c) {
+        Duck.State d = Duck.pick(Store.load(c), System.currentTimeMillis(), Store.duckTimes(c));
+        setDuckFrame(c, d.pose, d.phrase);
+    }
+
     /** Ganti hanya gambar dan kalimat bebek (ringan, daftar tidak ikut digambar ulang). */
     static void setDuckFrame(Context c, String pose, String phrase) {
         Context app = c.getApplicationContext();
@@ -155,21 +197,52 @@ public class WidgetProvider extends AppWidgetProvider {
      */
     public static void flap(final Context c) {
         final Context app = c.getApplicationContext();
-        if (!Store.duckOn(app)) return;
+        if (!Store.duckOn(app) || !Store.motionOn(app)) return;
+        playFrames(app, new String[]{Duck.FLAP1, Duck.FLAP2, Duck.FLAP1, Duck.FLAP2, Duck.FLAP1, Duck.FLAP2},
+                Duck.FLAP_PHRASE, 350L, 200L, null);
+    }
+
+    /** Bebek ditekan di widget: reaksi makin kesal kalau ditekan terus, lalu kembali normal. */
+    static void onDuckTap(Context c, final PendingResult pr) {
+        final Context app = c.getApplicationContext();
+        try {
+            if (!Store.duckOn(app) || !Store.motionOn(app)) { pr.finish(); return; }
+            long now = System.currentTimeMillis();
+            int n = Duck.nextTapCount(Store.tapCount(app), Store.tapLast(app), now);
+            Store.setTap(app, n, now);
+            Duck.Reaction r = Duck.reaction(n);
+            playFrames(app, r.frames, r.phrase, r.frameMs, r.holdMs, pr);
+        } catch (RuntimeException e) {
+            pr.finish();
+        }
+    }
+
+    /**
+     * Memutar beberapa gambar berurutan lalu menggambar ulang widget seperti biasa.
+     * Pemutaran lama dibatalkan bila ada pemutaran baru (SEQ berbeda).
+     */
+    private static void playFrames(final Context app, final String[] frames, final String phrase,
+                                   long frameMs, long holdMs, final PendingResult pr) {
+        final int mine = SEQ.incrementAndGet();
         final Handler h = new Handler(Looper.getMainLooper());
-        final int frames = 6;
-        for (int i = 0; i < frames; i++) {
-            final int n = i;
+        for (int i = 0; i < frames.length; i++) {
+            final String pose = frames[i];
             h.postDelayed(new Runnable() {
                 @Override public void run() {
-                    try { setDuckFrame(app, Duck.flapFrame(n), Duck.FLAP_PHRASE); } catch (RuntimeException ignored) { }
+                    if (SEQ.get() != mine) return;
+                    try { setDuckFrame(app, pose, phrase); } catch (RuntimeException ignored) { }
                 }
-            }, 150L + n * 350L);
+            }, i * frameMs);
         }
         h.postDelayed(new Runnable() {
             @Override public void run() {
-                try { refreshAll(app); } catch (RuntimeException ignored) { }
+                try {
+                    if (SEQ.get() == mine) restoreDuck(app);
+                } catch (RuntimeException ignored) {
+                } finally {
+                    if (pr != null) pr.finish();
+                }
             }
-        }, 150L + frames * 350L + 200L);
+        }, frames.length * frameMs + holdMs);
     }
 }

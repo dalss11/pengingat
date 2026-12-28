@@ -12,6 +12,9 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 
 /** Pembantu kecil untuk membuat tampilan lewat kode (gaya kaca bening). */
 final class Ui {
@@ -88,7 +91,16 @@ final class Ui {
         t.setLineSpacing(0f, 1.15f);
         t.setTextColor(c.getColor(R.color.ik_muted));
         t.setPadding(0, dp(c, 4), 0, dp(c, 4));
+        t.setTextIsSelectable(true);
         return t;
+    }
+
+    /** Menyalin teks ke papan klip. */
+    static void copy(Context c, String label, String text) {
+        ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        cm.setPrimaryClip(ClipData.newPlainText(label, text));
+        Toast.makeText(c, "Disalin", Toast.LENGTH_SHORT).show();
     }
 
     /** Tombol kaca. */

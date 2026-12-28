@@ -23,7 +23,7 @@ import java.util.Calendar;
 import java.util.UUID;
 
 /** Formulir tambah atau ubah tugas. */
-public class EditActivity extends Activity {
+public class EditActivity extends BaseActivity {
     private static final String[] REPEAT_LABELS = {"Tidak", "Setiap hari", "Setiap minggu"};
     private static final String[] REPEAT_VALUES = {Logic.REPEAT_NONE, Logic.REPEAT_DAILY, Logic.REPEAT_WEEKLY};
 
